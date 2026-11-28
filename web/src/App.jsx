@@ -4,6 +4,7 @@ import TalkTrackDialog from "./talk-track/TalkTrackDialog.jsx";
 import talkMd from "../../docs/talk-track.md?raw";
 import JsonPane from './json/JsonPane.jsx';
 import FlowDiagram from './StudioDiagram.jsx';
+import ModeModal from './mode-modal/ModeModal.jsx';
 import './app.css';
 
 const TABS = [
@@ -14,6 +15,12 @@ const TABS = [
   { id: 'diagram', label: 'Flow' },
   { id: 'about', label: 'About' },
 ];
+
+// The Real-or-mock modal (shared mode-modal) says which mode the lab is in; it replaces the old simulation banner.
+const MODE_LINES = {
+  mock: 'This lab mocks the PingFederate 13.1 admin API and PingIDM; the demo clients are synthetic. The _pf_system_tag_ai_agent tag name is real.',
+  real: 'Reads your real PingFederate, read-only. PingIDM stays simulated. The _pf_system_tag_ai_agent tag name is real.',
+};
 
 export default function App() {
   const [tab, setTab] = useState('sync');
@@ -73,12 +80,6 @@ export default function App() {
         />
       </header>
 
-      <div className="sim-banner" role="note">
-        <strong>Simulated:</strong> this lab mocks the PingFederate 13.1 admin API and PingIDM.
-        Real mode (when configured) reads a real PingFederate read-only; PingIDM stays simulated.
-        The <code>_pf_system_tag_ai_agent</code> tag name is real; demo clients are synthetic.
-      </div>
-
       <nav className="tabs" aria-label="Sections">
         {TABS.map((t) => (
           <button
@@ -102,6 +103,7 @@ export default function App() {
       </main>
 
       <TalkTrackDialog isOpen={talkOpen} onClose={() => setTalkOpen(false)} talk={talkSteps} />
+      <ModeModal mode={info?.source === 'real' ? 'real' : 'mock'} lines={MODE_LINES} storageKey="pfacs-mode" />
     </div>
   );
 }

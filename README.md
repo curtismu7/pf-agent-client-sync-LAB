@@ -47,7 +47,7 @@ docker compose up --build              # publishes 127.0.0.1:7824 only
 
 ## Honesty
 
-- The simulation banner on every page says what is mocked.
+- The page opens on a short **MOCK** or **REAL** pop-up that says what is mocked (it comes back only when the mode changes).
 - The tag name `_pf_system_tag_ai_agent` is real (PF 13.1, tag management docs); demo
   clients are synthetic.
 - See `docs/talk-track.md` for the presenter script.

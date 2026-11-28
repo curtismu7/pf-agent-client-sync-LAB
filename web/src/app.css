@@ -60,15 +60,6 @@ body {
 .shell-bar__title { font-weight: 700; font-size: 1.05rem; }
 .shell-bar__sub { font-size: 0.78rem; opacity: 0.75; }
 
-.sim-banner {
-  padding: 8px 20px;
-  background: var(--accent-soft);
-  color: var(--text);
-  border-bottom: 1px solid var(--border);
-  font-size: 0.85rem;
-}
-.sim-banner code { background: var(--surface); padding: 0 4px; border: 1px solid var(--border); }
-
 .tabs {
   display: flex;
   gap: 4px;

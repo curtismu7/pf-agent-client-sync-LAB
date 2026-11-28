@@ -3,10 +3,14 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import App from '../src/App.jsx';
 
+let infoSource = 'mock';
+let infoRealAvailable = false;
+let infoGate = null; // a promise that holds /api/info, to test Mock first and REAL after it answers
 function mockFetch(route) {
   if (route === '/api/info') {
-    return { source: 'mock', realAvailable: false, aiAgentTag: '_pf_system_tag_ai_agent' };
+    return { source: infoSource, realAvailable: infoRealAvailable, aiAgentTag: '_pf_system_tag_ai_agent' };
   }
+  if (route === '/api/mode') return { source: 'real', realAvailable: true };
   if (route === '/api/pf/inventory') {
     return { reportName: 'r', generatedAt: '2026-11-18T00:00:00Z', totalClients: 5, matchedClients: 2, clients: [] };
   }
@@ -21,14 +25,22 @@ function mockFetch(route) {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn((url) => Promise.resolve({ json: () => Promise.resolve(mockFetch(new URL(url, 'http://x').pathname)) })));
+  infoSource = 'mock'; infoRealAvailable = false; infoGate = null;
+  vi.stubGlobal('fetch', vi.fn(async (url) => {
+    const path = new URL(url, 'http://x').pathname;
+    if (path === '/api/info' && infoGate) await infoGate;
+    return { ok: true, json: () => Promise.resolve(mockFetch(path)) };
+  }));
 });
 
 describe('App', () => {
-  it('renders the shell bar, banner and sync KPIs in mock mode', async () => {
+  it('renders the shell bar, the MOCK modal and sync KPIs in mock mode; the old banner is gone', async () => {
     render(<App />);
     expect(screen.getByText(/PF Agent Client Sync LAB/)).toBeTruthy();
-    expect(screen.getByText(/Simulated/)).toBeTruthy();
+    expect(screen.getByTestId('mode-modal').getAttribute('data-mode')).toBe('mock');
+    expect(screen.getByTestId('mode-modal').textContent).toMatch(/MOCK/);
+    expect(screen.getByTestId('mode-modal').textContent).toMatch(/mocks the PingFederate 13\.1 admin API and PingIDM; the demo clients are synthetic\. The _pf_system_tag_ai_agent tag name is real\./);
+    expect(document.querySelector('.sim-banner')).toBeNull();
     await waitFor(() => expect(screen.getByText('2')).toBeTruthy());
     expect(screen.getByText(/tagged AI agents/)).toBeTruthy();
     expect(screen.getByText(/Mode:/)).toBeTruthy();
@@ -46,5 +58,35 @@ describe('App', () => {
     fireEvent.click(screen.getByText('PF clients'));
     await waitFor(() => expect(screen.getByText('a1')).toBeTruthy());
     expect(screen.getAllByText(/_pf_system_tag_ai_agent/).length).toBeGreaterThan(0);
+  });
+
+  it('Got it closes the modal; a re-render in the same session does not show it again', async () => {
+    const { unmount } = render(<App />);
+    fireEvent.click(screen.getByTestId('mode-modal-ok'));
+    expect(screen.queryByTestId('mode-modal')).toBeNull();
+    unmount();
+    render(<App />);
+    expect(screen.queryByTestId('mode-modal')).toBeNull();
+  });
+
+  it('a lab already in Real shows MOCK first and REAL once /api/info answers', async () => {
+    infoSource = 'real'; infoRealAvailable = true;
+    let release;
+    infoGate = new Promise((r) => { release = r; });
+    render(<App />);
+    expect(screen.getByTestId('mode-modal').getAttribute('data-mode')).toBe('mock');
+    release();
+    await waitFor(() => expect(screen.getByTestId('mode-modal').getAttribute('data-mode')).toBe('real'));
+    expect(screen.getByTestId('mode-modal').textContent).toMatch(/REAL/);
+    expect(screen.getByTestId('mode-modal').textContent).toMatch(/Reads your real PingFederate, read-only\. PingIDM stays simulated\./);
+  });
+
+  it('switching Mock to Real after dismissing MOCK shows the REAL modal', async () => {
+    infoRealAvailable = true;
+    render(<App />);
+    fireEvent.click(screen.getByTestId('mode-modal-ok'));
+    await waitFor(() => expect(screen.getByTestId('mode-select').querySelector('[data-testid="mode-real"]').disabled).toBe(false));
+    fireEvent.change(screen.getByTestId('mode-select'), { target: { value: 'real' } });
+    await waitFor(() => expect(screen.getByTestId('mode-modal').getAttribute('data-mode')).toBe('real'));
   });
 });
