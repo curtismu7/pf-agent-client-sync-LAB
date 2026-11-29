@@ -37,7 +37,7 @@ describe('App', () => {
   it('renders the shell bar, the MOCK modal and sync KPIs in mock mode; the old banner is gone', async () => {
     render(<App />);
     expect(screen.getByText(/PF Agent Client Sync LAB/)).toBeTruthy();
-    expect(screen.getByTestId('mode-modal').getAttribute('data-mode')).toBe('mock');
+    expect((await screen.findByTestId('mode-modal')).getAttribute('data-mode')).toBe('mock');
     expect(screen.getByTestId('mode-modal').textContent).toMatch(/MOCK/);
     expect(screen.getByTestId('mode-modal').textContent).toMatch(/mocks the PingFederate 13\.1 admin API and PingIDM; the demo clients are synthetic\. The _pf_system_tag_ai_agent tag name is real\./);
     expect(document.querySelector('.sim-banner')).toBeNull();
@@ -62,29 +62,48 @@ describe('App', () => {
 
   it('Got it closes the modal; a re-render in the same session does not show it again', async () => {
     const { unmount } = render(<App />);
-    fireEvent.click(screen.getByTestId('mode-modal-ok'));
+    fireEvent.click(await screen.findByTestId('mode-modal-ok'));
     expect(screen.queryByTestId('mode-modal')).toBeNull();
     unmount();
     render(<App />);
+    await waitFor(() => expect(screen.getByText(/Mode:/)).toBeTruthy());
     expect(screen.queryByTestId('mode-modal')).toBeNull();
   });
 
-  it('a lab already in Real shows MOCK first and REAL once /api/info answers', async () => {
+  it('shows no modal until /api/info answers, and none when it fails (the mode is not known)', async () => {
+    let release;
+    infoGate = new Promise((r) => { release = r; });
+    const { unmount } = render(<App />);
+    expect(screen.queryByTestId('mode-modal')).toBeNull();
+    release();
+    expect((await screen.findByTestId('mode-modal')).getAttribute('data-mode')).toBe('mock');
+    unmount();
+    sessionStorage.clear();
+    fetch.mockImplementation(async (url) => {
+      if (new URL(url, 'http://x').pathname === '/api/info') throw new Error('down');
+      return { ok: true, json: () => Promise.resolve({}) };
+    });
+    render(<App />);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByTestId('mode-modal')).toBeNull();
+  });
+
+  it('a lab already in Real shows no modal first and REAL once /api/info answers', async () => {
     infoSource = 'real'; infoRealAvailable = true;
     let release;
     infoGate = new Promise((r) => { release = r; });
     render(<App />);
-    expect(screen.getByTestId('mode-modal').getAttribute('data-mode')).toBe('mock');
+    expect(screen.queryByTestId('mode-modal')).toBeNull();
     release();
     await waitFor(() => expect(screen.getByTestId('mode-modal').getAttribute('data-mode')).toBe('real'));
     expect(screen.getByTestId('mode-modal').textContent).toMatch(/REAL/);
-    expect(screen.getByTestId('mode-modal').textContent).toMatch(/Reads your real PingFederate, read-only\. PingIDM stays simulated\./);
+    expect(screen.getByTestId('mode-modal').textContent).toMatch(/Reads your real PingFederate admin API, read-only \(no writes, no client secrets\)\. Run sync is a preview only: PingIDM stays simulated and nothing is created in it\./);
   });
 
   it('switching Mock to Real after dismissing MOCK shows the REAL modal', async () => {
     infoRealAvailable = true;
     render(<App />);
-    fireEvent.click(screen.getByTestId('mode-modal-ok'));
+    fireEvent.click(await screen.findByTestId('mode-modal-ok'));
     await waitFor(() => expect(screen.getByTestId('mode-select').querySelector('[data-testid="mode-real"]').disabled).toBe(false));
     fireEvent.change(screen.getByTestId('mode-select'), { target: { value: 'real' } });
     await waitFor(() => expect(screen.getByTestId('mode-modal').getAttribute('data-mode')).toBe('real'));

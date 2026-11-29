@@ -16,10 +16,10 @@ const TABS = [
   { id: 'about', label: 'About' },
 ];
 
-// The Real-or-mock modal (shared mode-modal) says which mode the lab is in; it replaces the old simulation banner.
+// The Real-or-mock modal (shared mode-modal) says which mode the lab is in; it replaces the long simulation text.
 const MODE_LINES = {
   mock: 'This lab mocks the PingFederate 13.1 admin API and PingIDM; the demo clients are synthetic. The _pf_system_tag_ai_agent tag name is real.',
-  real: 'Reads your real PingFederate, read-only. PingIDM stays simulated. The _pf_system_tag_ai_agent tag name is real.',
+  real: 'Reads your real PingFederate admin API, read-only (no writes, no client secrets). Run sync is a preview only: PingIDM stays simulated and nothing is created in it. The _pf_system_tag_ai_agent tag name is real.',
 };
 
 export default function App() {
@@ -103,7 +103,7 @@ export default function App() {
       </main>
 
       <TalkTrackDialog isOpen={talkOpen} onClose={() => setTalkOpen(false)} talk={talkSteps} />
-      <ModeModal mode={info?.source === 'real' ? 'real' : 'mock'} lines={MODE_LINES} storageKey="pfacs-mode" />
+      <ModeModal mode={info ? (info.source === 'real' ? 'real' : 'mock') : null} lines={MODE_LINES} storageKey="pfacs-mode" />
     </div>
   );
 }
