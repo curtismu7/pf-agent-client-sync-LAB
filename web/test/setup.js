@@ -1,10 +1,13 @@
-import { beforeEach } from 'vitest';
+import { afterEach, beforeEach } from 'vitest';
 
 beforeEach(() => {
   if (!window.matchMedia) {
     window.matchMedia = () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} });
   }
 });
+
+// The Real-or-mock modal remembers a dismissal in sessionStorage; every test starts with it open again.
+afterEach(() => { try { sessionStorage.clear(); } catch { /* none */ } });
 
 // jsdom lacks a localStorage backing store here; the floating-dialog tests need one.
 if (typeof globalThis.localStorage === 'undefined' || !globalThis.localStorage.clear) {
