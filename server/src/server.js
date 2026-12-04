@@ -8,6 +8,7 @@ import { createPfMock, AI_AGENT_TAG } from './pf-mock.js';
 import { createIdmMock } from './idm-mock.js';
 import { createConnector } from './connector.js';
 import { isRealConfigured, createPfReal } from './pf-real.js';
+import { shelfInfo } from './shelfLink.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIST = path.resolve(__dirname, '../../web/dist');
@@ -81,7 +82,7 @@ export function parseWorkspace(value) {
   return /^[a-z0-9-]{1,32}$/.test(v) ? v : 'default';
 }
 
-export function createServer() {
+export function createServer({ env = process.env } = {}) {
   return http.createServer(async (req, res) => {
     res.setHeader('x-traceparent', traceparent());
     const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
@@ -104,6 +105,11 @@ export function createServer() {
 
     if (p === '/api/health') {
       return json(res, 200, { contract: 'demo-health/1', status: 'ok', mode: state.mode });
+    }
+
+    // GET /api/shelf: the Demo Shelf URL for the header's Shelf link (shared/shelf-link-server; SHELF_URL, null when unset).
+    if (p === '/api/shelf') {
+      return json(res, 200, shelfInfo(env), { 'cache-control': 'no-store' });
     }
 
     if (p === '/api/info') {
