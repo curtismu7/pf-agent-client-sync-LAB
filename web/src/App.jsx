@@ -5,6 +5,7 @@ import talkMd from "../../docs/talk-track.md?raw";
 import JsonPane from './json/JsonPane.jsx';
 import FlowDiagram from './StudioDiagram.jsx';
 import ModeModal from './mode-modal/ModeModal.jsx';
+import ShelfLink from './components/ShelfLink.jsx';
 import './app.css';
 
 const TABS = [
@@ -77,7 +78,9 @@ export default function App() {
           theme={{ value: theme, onChange: setTheme }}
           talkTrack={{ active: talkOpen, onToggle: () => setTalkOpen((v) => !v) }}
           fontSize={{ value: fontSize, onChange: setFontSize }}
-        />
+        >
+          <ShelfLink />
+        </TopMenu>
       </header>
 
       <nav className="tabs" aria-label="Sections">

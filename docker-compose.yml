@@ -11,6 +11,7 @@ services:
     environment:
       - PORT=7824
       - BIND_HOST=0.0.0.0
+      - SHELF_URL=${SHELF_URL:-https://local.ping-devops.com:8443/demo-shelf}
     restart: unless-stopped
     read_only: true
     security_opt:
